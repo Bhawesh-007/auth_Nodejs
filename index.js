@@ -5,84 +5,91 @@ const routes = require('./router/friends.js')
 
 let users = []
 
-// Check if a user with the given username already exists
+//now i want to check if user with same username already exist or not
 const doesExist = (username) => {
-    // Filter the users array for any user with the same username
-    let userswithsamename = users.filter((user) => {
-        return user.username === username;
-    });
-    // Return true if any user with the same username is found, otherwise false
-    if (userswithsamename.length > 0) {
+    const user = users.find((ele) =>{ return (username===ele.username)});
+    if(user){
         return true;
-    } else {
-        return false;
     }
+    else return false;
 }
 
 // Check if the user with the given username and password exists
 const authenticatedUser = (username, password) => {
-    // Filter the users array for any user with the same username and password
-    let validusers = users.filter((user) => {
-        return (user.username === username && user.password === password);
-    });
-    // Return true if any valid user is found, otherwise false
-    if (validusers.length > 0) {
-        return true;
-    } else {
-        return false;
-    }
+    const user = users.filter((ele)=>{
+    let b = (ele.username ===username) && (ele.password===password);
+     if(b)return  true;
+     else return false;    
+})
 }
+
 
 const app = express();
 
-app.use(session({secret:"fingerpint"},resave=true,saveUninitialized=true));
+app.use(session({
+    secret : "fingertip",
+    resave : false , //tells whter to write in db even if there is no change in the session
+    saveUninitialized : false, // tells wheter to store an empty session
+     
+}))
 
 app.use(express.json());
 
 // Middleware to authenticate requests to "/friends" endpoint
+// now once i have gained the token then it will be used at every request made by me
+//so i have to make a funciton in which every request goes through a middleware
 app.use("/friends", function auth(req, res, next) {
     // Check if user is logged in and has valid access token
-    if (req.session.authorization) {
-        let token = req.session.authorization['accessToken'];
-
-        // Verify JWT token
-        jwt.verify(token, "access", (err, user) => {
-            if (!err) {
+    if(req.session.authorization){
+        let tk = req.session.authorization['token'];
+        //verify jwt token
+        jwt.verify(tk,"access",(err,user)=>{
+            if(!err){
                 req.user = user;
-                next(); // Proceed to the next middleware
-            } else {
-                return res.status(403).json({ message: "User not authenticated" });
+                next();
             }
-        });
-    } else {
-        return res.status(403).json({ message: "User not logged in" });
+            else{
+                return res.status(403).json({
+                    message : "User not authenticated"
+                })
+            }
+        })
+        
+    }
+    else{
+        return res.status(403).json({
+            message : "User not logged in"
+        })
     }
 });
 
 // Login endpoint
+// now this is the login page for the user
 app.post("/login", (req, res) => {
     const username = req.body.username;
     const password = req.body.password;
-
-    // Check if username or password is missing
-    if (!username || !password) {
-        return res.status(404).json({ message: "Error logging in" });
+    if(!username || !password){
+        return res.status(404).json({
+            message : "Invalid Credentials"
+        })
     }
-
-    // Authenticate user
-    if (authenticatedUser(username, password)) {
-        // Generate JWT access token
-        let accessToken = jwt.sign({
-            data: password
-        }, 'access', { expiresIn: 60 * 60 });
-
-        // Store access token and username in session
-        req.session.authorization = {
-            accessToken, username
+    try{
+        if(authenticatedUser(username,password)){
+            let token = jwt.sign({
+                data:password
+            },
+            'access',
+            {expiresIn: 60*50},
+        )
+        req.session.authorization ={
+            token ,
+            username
         }
-        return res.status(200).send("User successfully logged in");
-    } else {
-        return res.status(208).json({ message: "Invalid Login. Check username and password" });
+        return res.status(200).send("Logged in !!");
+        }
+    }
+    catch(err){
+        return res.status(500).json("error while logging!!",err);
     }
 });
 
@@ -91,18 +98,18 @@ app.post("/register", (req, res) => {
     const username = req.body.username;
     const password = req.body.password;
 
-    // Check if both username and password are provided
+   
     if (username && password) {
-        // Check if the user does not already exist
+    
         if (!doesExist(username)) {
-            // Add the new user to the users array
-            users.push({"username": username, "password": password});
+            
+           users.push({"username": username , "password":password});
             return res.status(200).json({message: "User successfully registered. Now you can login"});
         } else {
             return res.status(404).json({message: "User already exists!"});
         }
     }
-    // Return error if username or password is missing
+    
     return res.status(404).json({message: "Unable to register user."});
 });
 

@@ -1,6 +1,8 @@
 const express = require('express');
 
 const router = express.Router();
+//see i am making a user friends list 
+//so first i have to make api for the user to enter the list
 
 let friends = {
     "johnsmith@gamil.com": {"firstName": "John","lastName": "Doe","DOB":"22-12-1990"},
