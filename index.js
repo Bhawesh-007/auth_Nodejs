@@ -32,6 +32,7 @@ app.use(session({
     saveUninitialized : false, // tells wheter to store an empty session
      
 }))
+app.use(express.urlencoded({ extended: true }));
 
 app.use(express.json());
 
@@ -62,6 +63,9 @@ app.use("/friends", function auth(req, res, next) {
         })
     }
 });
+app.get('/',(req,res)=>{
+    res.send("WELCOME !!")
+})
 
 // Login endpoint
 // now this is the login page for the user
